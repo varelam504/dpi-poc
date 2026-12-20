@@ -1,0 +1,3034 @@
+<!DOCTYPE html>
+<html lang="es-CR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="showroom">
+  <title>DPI · Sistema de Inventario y Activos</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Showroom) */
+      --background: #fbfbfd;
+      --surface-container-low: #f5f5f7;
+      --surface-container: #e8e8ed;
+      --surface-container-high: #dcdce1;
+
+      /* Ink */
+      --on-surface: #1d1d1f;
+      --on-surface-variant: #6e6e73;
+
+      /* Rules */
+      --outline: #d2d2d7;
+      --outline-variant: #e5e5ea;
+
+      /* Accents */
+      --primary: #006bd6;
+      --primary-hover: #0058b0;
+      --on-primary: #ffffff;
+      --primary-container: #e8f1fd;
+      --on-primary-container: #0058b0;
+      --secondary: #bf4800;
+      --secondary-container: #fff0e6;
+      --tertiary: #1d1d1f;
+      --error: #d70015;
+      --error-container: #fdebec;
+      --on-error: #ffffff;
+
+      /* Semantic */
+      --positive: #248a3d;
+      --positive-container: #eaf6ed;
+      --warning: #bf4800;
+      --warning-container: #fff0e6;
+      --focus: #006bd6;
+
+      /* Data series */
+      --data-1: #006bd6;
+      --data-2: #bf4800;
+      --data-3: #248a3d;
+      --data-4: #8944ab;
+      --data-context: #aeaeb2;
+
+      /* Fonts */
+      --font-headline: 'Inter Tight', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-label: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+
+      /* Shape */
+      --rounded: 9999px;
+      --rounded-md: 0.875rem;
+      --rounded-lg: 1.25rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --headline-tracking: -0.03em;
+      --figure-tracking: -0.025em;
+      --tile-shadow-hover: 0 8px 28px rgb(0 0 0 / 0.08);
+      --focus-ring: 0 0 0 3px rgb(0 107 214 / 0.22);
+      --scanner-bg: #111113;
+      --scanner-overlay: rgb(17 17 19 / 0.72);
+      --scanner-laser: rgb(0 107 214 / 0.88);
+      --chevron: " \203A";
+
+      /* Type scale (Focused Tool / Warehouse High-Contrast) */
+      --display-size: clamp(1.75rem, 1.45rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.375rem, 1.15rem + 0.6vw, 1.625rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.25rem);
+      --body-size: clamp(1rem, 0.96rem + 0.15vw, 1.0625rem);
+      --label-size: 0.875rem;
+      --caption-size: 0.8125rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.25rem;
+      --space-2xl: 3.5rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 380ms;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* App Shell */
+    .app-shell {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: var(--space-lg) var(--space-md) var(--space-2xl);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .app-shell.login-mode {
+      max-width: 440px;
+      justify-content: center;
+      padding-block: var(--space-xl);
+    }
+
+    .view {
+      display: none;
+      animation: viewEnter var(--dur-long) var(--ease-out);
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    @keyframes viewEnter {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Top navigation bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding-bottom: var(--space-lg);
+      margin-bottom: var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+      flex-wrap: wrap;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      min-width: 0;
+    }
+
+    .topbar-brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand-eyebrow {
+      font-family: var(--font-label);
+      font-size: var(--caption-size);
+      font-weight: 500;
+      color: var(--secondary);
+      line-height: 1.2;
+    }
+
+    .brand-name {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--on-surface);
+    }
+
+    .user-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      background: var(--surface-container-low);
+      padding: var(--space-xs) var(--space-md) var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      font-size: var(--caption-size);
+      color: var(--on-surface);
+      font-weight: 500;
+    }
+
+    .user-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: var(--rounded-full);
+      background: var(--primary);
+      color: var(--on-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: 0.75rem;
+      flex-shrink: 0;
+    }
+
+    /* Typography */
+    .page-header {
+      margin-bottom: var(--space-lg);
+    }
+
+    .page-header.centered {
+      text-align: center;
+      padding-block: var(--space-md) var(--space-lg);
+    }
+
+    .page-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 700;
+      letter-spacing: var(--headline-tracking);
+      line-height: 1.08;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .section-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .lede {
+      color: var(--on-surface-variant);
+      font-size: var(--body-size);
+      margin: var(--space-sm) 0 0;
+      max-width: 54ch;
+    }
+
+    .page-header.centered .lede {
+      margin-inline: auto;
+    }
+
+    .mono-code {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.01em;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Showroom Tiles */
+    .tile {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      border: 0;
+    }
+
+    .tile-interactive {
+      cursor: pointer;
+      transition: transform var(--dur-short) var(--ease-out),
+        box-shadow var(--dur-short) var(--ease-out),
+        background-color var(--dur-short) var(--ease-out);
+      text-align: left;
+      width: 100%;
+    }
+
+    .tile-interactive:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--tile-shadow-hover);
+    }
+
+    .tile-interactive:active {
+      transform: translateY(0) scale(0.99);
+      background: var(--surface-container);
+    }
+
+    /* Buttons (Pill actions) */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      border-radius: var(--rounded);
+      border: 0;
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--body-size);
+      line-height: 1.1;
+      min-height: 48px;
+      padding: var(--space-sm) var(--space-lg);
+      cursor: pointer;
+      text-decoration: none;
+      transition: background-color var(--dur-micro) var(--ease-out),
+        transform var(--dur-micro) var(--ease-out),
+        opacity var(--dur-micro) var(--ease-out);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+
+    .btn-danger-soft {
+      background: var(--error-container);
+      color: var(--error);
+    }
+
+    .btn-danger-soft:hover:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+
+    .btn-sm {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      font-size: var(--label-size);
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    .link-more {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      background: transparent;
+      border: 0;
+      padding: var(--space-sm) var(--space-xs);
+      min-height: 44px;
+      color: var(--primary);
+      font-weight: 600;
+      font-size: var(--label-size);
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .link-more:hover {
+      text-decoration: underline;
+    }
+
+    .chevron-link::after {
+      content: var(--chevron);
+    }
+
+    /* Form fields (Always-visible labels above inputs) */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--space-md);
+    }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+      align-items: end;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      min-width: 0;
+    }
+
+    .field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--on-surface);
+      line-height: 1.3;
+    }
+
+    .field-hint {
+      font-size: var(--caption-size);
+      color: var(--on-surface-variant);
+    }
+
+    .input,
+    .select,
+    .textarea {
+      width: 100%;
+      min-height: 50px;
+      background: var(--background);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded-md);
+      padding: var(--space-sm) var(--space-md);
+      font-size: var(--body-size);
+      color: var(--on-surface);
+      transition: border-color var(--dur-micro) var(--ease-out),
+        box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .select {
+      appearance: none;
+      padding-right: var(--space-xl);
+      background-image: linear-gradient(45deg, transparent 50%, var(--on-surface-variant) 50%),
+        linear-gradient(135deg, var(--on-surface-variant) 50%, transparent 50%);
+      background-position: calc(100% - 20px) 50%, calc(100% - 14px) 50%;
+      background-size: 6px 6px, 6px 6px;
+      background-repeat: no-repeat;
+    }
+
+    .textarea {
+      min-height: 96px;
+      resize: vertical;
+    }
+
+    .input:focus,
+    .select:focus,
+    .textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: var(--focus-ring);
+    }
+
+    .input.is-error,
+    .select.is-error {
+      border-color: var(--error);
+    }
+
+    /* Chips & Status Badges */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      font-size: var(--caption-size);
+      font-weight: 600;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+
+    .chip-primary {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .chip-positive {
+      background: var(--positive-container);
+      color: var(--positive);
+    }
+
+    .chip-warning {
+      background: var(--warning-container);
+      color: var(--warning);
+    }
+
+    .chip-error {
+      background: var(--error-container);
+      color: var(--error);
+    }
+
+    .chip-neutral {
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+    }
+
+    /* Inline Alerts */
+    .alert {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      padding: var(--space-md);
+      border-radius: var(--rounded-md);
+      font-size: var(--label-size);
+      font-weight: 500;
+      line-height: 1.4;
+    }
+
+    .alert-error {
+      background: var(--error-container);
+      color: var(--error);
+    }
+
+    .alert-positive {
+      background: var(--positive-container);
+      color: var(--positive);
+    }
+
+    .alert-info {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    /* Login Card */
+    .login-mark {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: var(--on-surface);
+      color: var(--background);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto var(--space-md);
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
+    }
+
+    .login-card {
+      padding: var(--space-xl) var(--space-lg);
+    }
+
+    /* Workspace 2x2 Grid */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .menu-tile {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 176px;
+      padding: var(--space-lg);
+      position: relative;
+    }
+
+    .menu-tile.muted {
+      cursor: default;
+      opacity: 0.72;
+    }
+
+    .menu-tile-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: var(--background);
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: var(--space-md);
+    }
+
+    .menu-tile.muted .menu-tile-icon {
+      color: var(--on-surface-variant);
+    }
+
+    .menu-tile-title {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .menu-tile-sub {
+      font-size: var(--caption-size);
+      color: var(--on-surface-variant);
+      margin: var(--space-xs) 0 0;
+      line-height: 1.35;
+    }
+
+    .menu-tile-footer {
+      margin-top: var(--space-md);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+
+    /* Sub-view Navigation Header */
+    .subview-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-lg);
+      flex-wrap: wrap;
+    }
+
+    /* Guided Search & Scanner Hero */
+    .scanner-cta-tile {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+
+    .btn-scanner {
+      min-height: 56px;
+      font-size: var(--subhead-size);
+      padding: var(--space-md) var(--space-lg);
+      width: 100%;
+    }
+
+    .filters-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+      align-items: end;
+    }
+
+    .filters-grid .field-full {
+      grid-column: 1 / -1;
+    }
+
+    /* List Cards */
+    .results-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin: var(--space-lg) 0 var(--space-sm);
+      color: var(--on-surface-variant);
+      font-size: var(--label-size);
+      font-weight: 500;
+    }
+
+    .item-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--space-sm);
+    }
+
+    .item-card {
+      display: grid;
+      grid-template-columns: 72px minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: center;
+      padding: var(--space-md);
+    }
+
+    .item-thumb {
+      width: 72px;
+      height: 72px;
+      border-radius: var(--rounded-md);
+      background: var(--background);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-xs);
+      flex-shrink: 0;
+    }
+
+    .item-thumb svg {
+      width: 56px;
+      height: 56px;
+    }
+
+    .item-body {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+
+    .item-title {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      color: var(--on-surface);
+      margin: 0;
+      line-height: 1.2;
+    }
+
+    .item-meta {
+      font-size: var(--caption-size);
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs) var(--space-md);
+    }
+
+    .item-meta span {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Ficha Técnica (Detail View) */
+    .ficha-hero {
+      display: grid;
+      grid-template-columns: 128px minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: center;
+      margin-bottom: var(--space-md);
+    }
+
+    .ficha-visual {
+      width: 128px;
+      height: 128px;
+      border-radius: var(--rounded-lg);
+      background: var(--background);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-sm);
+    }
+
+    .ficha-visual svg {
+      width: 96px;
+      height: 96px;
+    }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+      margin-top: var(--space-md);
+    }
+
+    .spec-cell {
+      background: var(--background);
+      border-radius: var(--rounded-md);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .spec-label {
+      font-size: var(--caption-size);
+      color: var(--on-surface-variant);
+      font-weight: 500;
+    }
+
+    .spec-value {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 700;
+      color: var(--on-surface);
+      word-break: break-word;
+    }
+
+    .stock-adjuster {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      flex-wrap: wrap;
+      margin-top: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: 1px solid var(--outline-variant);
+    }
+
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .stepper-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--rounded-full);
+      border: 0;
+      background: var(--surface-container);
+      color: var(--on-surface);
+      font-weight: 700;
+      font-size: 1.25rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .stepper-btn:hover {
+      background: var(--surface-container-high);
+    }
+
+    /* Maintenance history timeline */
+    .history-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+
+    .history-card {
+      background: var(--background);
+      border-radius: var(--rounded-md);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .history-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+
+    /* Camera Scanner Simulator */
+    .scanner-stage {
+      background: var(--scanner-bg);
+      color: var(--background);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+
+    .viewfinder {
+      position: relative;
+      height: 220px;
+      border-radius: var(--rounded-md);
+      background: var(--scanner-overlay);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: var(--space-md);
+      text-align: center;
+    }
+
+    .vf-corner {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      border-color: var(--background);
+      border-style: solid;
+      border-width: 0;
+    }
+
+    .vf-tl {
+      top: 18px;
+      left: 18px;
+      border-top-width: 3px;
+      border-left-width: 3px;
+      border-top-left-radius: 6px;
+    }
+
+    .vf-tr {
+      top: 18px;
+      right: 18px;
+      border-top-width: 3px;
+      border-right-width: 3px;
+      border-top-right-radius: 6px;
+    }
+
+    .vf-bl {
+      bottom: 18px;
+      left: 18px;
+      border-bottom-width: 3px;
+      border-left-width: 3px;
+      border-bottom-left-radius: 6px;
+    }
+
+    .vf-br {
+      bottom: 18px;
+      right: 18px;
+      border-bottom-width: 3px;
+      border-right-width: 3px;
+      border-bottom-right-radius: 6px;
+    }
+
+    .laser-line {
+      position: absolute;
+      left: 24px;
+      right: 24px;
+      height: 2px;
+      background: var(--scanner-laser);
+      box-shadow: 0 0 12px var(--primary);
+      animation: scanSweep 2.1s var(--ease-in-out) infinite;
+    }
+
+    @keyframes scanSweep {
+
+      0%,
+      100% {
+        top: 34px;
+        opacity: 0.7;
+      }
+
+      50% {
+        top: 184px;
+        opacity: 1;
+      }
+    }
+
+    .sim-codes-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .sim-code-btn {
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border: 0;
+      border-radius: var(--rounded-md);
+      padding: var(--space-md);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-height: 64px;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .sim-code-btn:hover {
+      background: var(--surface-container);
+    }
+
+    /* User card */
+    .user-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      flex-wrap: wrap;
+    }
+
+    .user-card-info {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      min-width: 0;
+    }
+
+    .user-card-actions {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+
+    /* Footer */
+    .app-footer {
+      margin-top: auto;
+      padding-top: var(--space-xl);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      flex-wrap: wrap;
+      font-size: var(--caption-size);
+      color: var(--on-surface-variant);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 640px) {
+      .app-shell {
+        padding: var(--space-md) var(--space-sm) var(--space-xl);
+      }
+
+      .filters-grid,
+      .form-row-2,
+      .spec-grid,
+      .sim-codes-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .ficha-hero {
+        grid-template-columns: 1fr;
+        text-align: center;
+      }
+
+      .ficha-visual {
+        margin: 0 auto;
+      }
+
+      .menu-tile {
+        min-height: 158px;
+        padding: var(--space-md);
+      }
+
+      .workspace-grid {
+        gap: var(--space-sm);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="app-shell" class="app-shell login-mode">
+
+    <!-- Persistent Topbar (hidden on login) -->
+    <header id="app-topbar" class="topbar hidden">
+      <div class="topbar-left">
+        <div class="topbar-brand">
+          <span class="brand-eyebrow">Desarrollo de Proyectos Industriales S.A.</span>
+          <span class="brand-name">DPI · Inventario y Activos</span>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap: var(--space-sm); flex-wrap: wrap;">
+        <div class="user-pill">
+          <span id="topbar-initials" class="user-avatar">MQ</span>
+          <span id="topbar-username">Manuel Quesada · Administrador</span>
+        </div>
+        <button type="button" class="link-more" onclick="logoutSession()">Cerrar sesión</button>
+      </div>
+    </header>
+
+    <!-- 1. LOGIN VIEW -->
+    <section id="view-login" class="view active" aria-labelledby="login-title">
+      <div class="page-header centered">
+        <div class="login-mark" aria-hidden="true">DPI</div>
+        <h1 id="login-title" class="page-title">Control de Inventario</h1>
+        <p class="lede">Desarrollo de Proyectos Industriales S.A. · Costa Rica</p>
+      </div>
+
+      <form id="login-form" class="tile login-card form-grid" onsubmit="handleLogin(event)">
+        <div class="field">
+          <label for="login-cedula" class="field-label">Número de cédula</label>
+          <input id="login-cedula" class="input mono-code" type="text" value="1-0984-0412" autocomplete="username"
+            required>
+        </div>
+
+        <div class="field">
+          <label for="login-password" class="field-label">Contraseña</label>
+          <input id="login-password" class="input" type="password" value="dpi2026admin" autocomplete="current-password"
+            required>
+        </div>
+
+        <div id="login-error" class="alert alert-error hidden" role="alert"></div>
+
+        <button type="submit" class="btn btn-primary btn-block">Ingresar</button>
+      </form>
+    </section>
+
+    <!-- 2. WORKSPACE (2x2 SYMMETRIC GRID) -->
+    <section id="view-workspace" class="view" aria-labelledby="workspace-title">
+      <div class="page-header centered">
+        <h1 id="workspace-title" class="page-title">Menú principal</h1>
+        <p class="lede">Seleccione un módulo para consultar o registrar movimientos en bodega y campo.</p>
+      </div>
+
+      <div class="workspace-grid">
+        <button type="button" class="tile tile-interactive menu-tile" onclick="openInventory()">
+          <div>
+            <div class="menu-tile-icon" aria-hidden="true">
+              <i data-lucide="package-search"></i>
+            </div>
+            <h2 class="menu-tile-title">Inventario</h2>
+            <p class="menu-tile-sub">Materiales, equipos y activos</p>
+          </div>
+          <div class="menu-tile-footer">
+            <span id="stat-inventory-count" class="chip chip-primary tabular">16 registros</span>
+            <i data-lucide="chevron-right" aria-hidden="true"></i>
+          </div>
+        </button>
+
+        <button type="button" class="tile tile-interactive menu-tile" onclick="openMaintenance()">
+          <div>
+            <div class="menu-tile-icon" aria-hidden="true">
+              <i data-lucide="wrench"></i>
+            </div>
+            <h2 class="menu-tile-title">Mantenimiento</h2>
+            <p class="menu-tile-sub">Vehículos, Equipo y Herramienta</p>
+          </div>
+          <div class="menu-tile-footer">
+            <span id="stat-maintenance-count" class="chip chip-primary tabular">5 activos</span>
+            <i data-lucide="chevron-right" aria-hidden="true"></i>
+          </div>
+        </button>
+
+        <button type="button" class="tile tile-interactive menu-tile" onclick="openUsers()">
+          <div>
+            <div class="menu-tile-icon" aria-hidden="true">
+              <i data-lucide="users"></i>
+            </div>
+            <h2 class="menu-tile-title">Control de Usuarios</h2>
+            <p class="menu-tile-sub">Altas, edición y bajas</p>
+          </div>
+          <div class="menu-tile-footer">
+            <span id="stat-users-count" class="chip chip-primary tabular">4 activos</span>
+            <i data-lucide="chevron-right" aria-hidden="true"></i>
+          </div>
+        </button>
+
+        <div class="tile menu-tile muted" aria-disabled="true">
+          <div>
+            <div class="menu-tile-icon" aria-hidden="true">
+              <i data-lucide="bar-chart-3"></i>
+            </div>
+            <h2 class="menu-tile-title">Reportes</h2>
+          </div>
+          <div class="menu-tile-footer">
+            <span class="chip chip-neutral">Próximamente</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3A. INVENTORY LIST & GUIDED SEARCH -->
+    <section id="view-inventory" class="view" aria-labelledby="inv-title">
+      <div class="subview-nav">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="navigateTo('view-workspace')">
+          <i data-lucide="arrow-left" aria-hidden="true"></i> Menú
+        </button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="openInventoryForm(null)">
+          + Nuevo material o activo
+        </button>
+      </div>
+
+      <div class="page-header">
+        <h1 id="inv-title" class="section-title">Inventario</h1>
+        <p class="lede">Fuente única para materiales, repuestos, vehículos, maquinaria y herramientas.</p>
+      </div>
+
+      <div class="tile scanner-cta-tile">
+        <button type="button" class="btn btn-primary btn-scanner" onclick="openScanner()">
+          <i data-lucide="scan-barcode" aria-hidden="true"></i> Escanear código con cámara
+        </button>
+
+        <div class="filters-grid">
+          <div class="field">
+            <label for="filter-location" class="field-label">Bodega / Patio</label>
+            <select id="filter-location" class="select" onchange="renderInventoryList()">
+              <option value="ALL">Todas las ubicaciones</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="filter-family" class="field-label">Familia</label>
+            <select id="filter-family" class="select" onchange="renderInventoryList()">
+              <option value="ALL">Todas las familias</option>
+            </select>
+          </div>
+
+          <div class="field field-full">
+            <label for="filter-search" class="field-label">Búsqueda rápida</label>
+            <input id="filter-search" class="input" type="search"
+              placeholder="Código DPI, nombre, marca, placa o serie…" oninput="renderInventoryList()">
+          </div>
+        </div>
+      </div>
+
+      <div class="results-bar">
+        <span id="inv-results-count" class="tabular">Mostrando 16 registros</span>
+        <button type="button" id="inv-clear-btn" class="link-more hidden" onclick="clearInventoryFilters()">Limpiar
+          filtros</button>
+      </div>
+
+      <div id="inventory-list" class="item-list"></div>
+    </section>
+
+    <!-- 3B. SIMULATED CAMERA SCANNER VIEW -->
+    <section id="view-scanner" class="view" aria-labelledby="scanner-title">
+      <div class="subview-nav">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="navigateTo('view-inventory')">
+          <i data-lucide="arrow-left" aria-hidden="true"></i> Volver al inventario
+        </button>
+      </div>
+
+      <div class="page-header">
+        <h1 id="scanner-title" class="section-title">Escáner de cámara</h1>
+        <p class="lede">Apunte la cámara del teléfono al código de barras o etiqueta DPI del material.</p>
+      </div>
+
+      <div class="scanner-stage">
+        <div class="viewfinder" aria-live="polite">
+          <span class="vf-corner vf-tl" aria-hidden="true"></span>
+          <span class="vf-corner vf-tr" aria-hidden="true"></span>
+          <span class="vf-corner vf-bl" aria-hidden="true"></span>
+          <span class="vf-corner vf-br" aria-hidden="true"></span>
+          <div class="laser-line" aria-hidden="true"></div>
+          <i data-lucide="camera" style="width:36px; height:36px; margin-bottom: var(--space-sm);"
+            aria-hidden="true"></i>
+          <strong>Visor de cámara activo (simulación PoC)</strong>
+          <span style="font-size: var(--caption-size); opacity: 0.8; margin-top: 4px;">Seleccione una etiqueta abajo
+            para simular la lectura instantánea</span>
+        </div>
+
+        <div class="field">
+          <label for="scanner-manual-code" class="field-label" style="color: var(--background);">O digite el código
+            manualmente</label>
+          <div style="display:flex; gap: var(--space-sm); align-items: center;">
+            <input id="scanner-manual-code" class="input mono-code" type="text" placeholder="Ej. DPI-CBT-001">
+            <button type="button" class="btn btn-primary" onclick="scanManualCode()">Buscar</button>
+          </div>
+          <div id="scanner-error" class="alert alert-error hidden" role="alert" style="margin-top: var(--space-xs);">
+          </div>
+        </div>
+
+        <div>
+          <p style="margin: 0 0 var(--space-sm); font-size: var(--label-size); font-weight: 600;">Etiquetas listas para
+            simular lectura:</p>
+          <div id="scanner-presets" class="sim-codes-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3C. INVENTORY DETAIL (FICHA TÉCNICA) -->
+    <section id="view-inventory-detail" class="view" aria-labelledby="detail-title">
+      <div class="subview-nav">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="navigateTo('view-inventory')">
+          <i data-lucide="arrow-left" aria-hidden="true"></i> Inventario
+        </button>
+        <button type="button" id="detail-edit-btn" class="btn btn-primary btn-sm" onclick="editCurrentItem()">
+          <i data-lucide="pencil" aria-hidden="true"></i> Editar ficha
+        </button>
+      </div>
+
+      <div id="inventory-detail-content"></div>
+    </section>
+
+    <!-- 3D. INVENTORY CREATE / EDIT FORM (SEPARATE CLEAN SCREEN) -->
+    <section id="view-inventory-form" class="view" aria-labelledby="inv-form-title">
+      <div class="subview-nav">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="cancelInventoryForm()">
+          <i data-lucide="arrow-left" aria-hidden="true"></i> Cancelar
+        </button>
+      </div>
+
+      <div class="page-header">
+        <h1 id="inv-form-title" class="section-title">Nuevo material o activo</h1>
+        <p class="lede">Complete la ficha técnica. El sistema verifica en tiempo real que el código único no esté
+          duplicado.</p>
+      </div>
+
+      <form id="inv-form" class="tile form-grid" onsubmit="saveInventoryForm(event)">
+        <div class="form-row-2">
+          <div class="field">
+            <label for="f-inv-family" class="field-label">Familia</label>
+            <select id="f-inv-family" class="select" onchange="onInventoryFamilyChange()" required></select>
+          </div>
+
+          <div class="field">
+            <label for="f-inv-code" class="field-label">Código único (DPI-[FAM]-[NNN])</label>
+            <input id="f-inv-code" class="input mono-code" type="text" oninput="validateUniqueCode()" required>
+          </div>
+        </div>
+
+        <div id="f-inv-dup-alert" class="alert alert-error hidden" role="alert"></div>
+        <div id="f-inv-ok-alert" class="alert alert-positive hidden">
+          <i data-lucide="shield-check" aria-hidden="true"></i>
+          <span>Código único disponible. Sin duplicados en inventario.</span>
+        </div>
+
+        <div class="field">
+          <label for="f-inv-name" class="field-label">Nombre del material o activo</label>
+          <input id="f-inv-name" class="input" type="text" placeholder="Ej. Cable THHN #10 AWG o Toyota Hilux 4x4"
+            required>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label for="f-inv-brand" class="field-label">Marca</label>
+            <input id="f-inv-brand" class="input" type="text" placeholder="Ej. Phelps Dodge, Toyota, Megger" required>
+          </div>
+
+          <div class="field">
+            <label for="f-inv-spec" class="field-label">Modelo / Serie / Placa</label>
+            <input id="f-inv-spec" class="input" type="text" placeholder="Ej. Placa CL-482910 o Modelo MIT1525"
+              required>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label for="f-inv-location" class="field-label">Bodega / Patio</label>
+            <select id="f-inv-location" class="select" required></select>
+          </div>
+
+          <div class="field">
+            <label for="f-inv-spot" class="field-label">Ubicación exacta (anaquel, estante o bahía)</label>
+            <input id="f-inv-spot" class="input" type="text" placeholder="Ej. Anaquel A-04 o Bahía 02" required>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label for="f-inv-stock" class="field-label">Cantidad en stock</label>
+            <input id="f-inv-stock" class="input tabular" type="number" min="0" step="1" value="1" required>
+          </div>
+
+          <div class="field">
+            <label for="f-inv-unit" class="field-label">Unidad</label>
+            <select id="f-inv-unit" class="select" required>
+              <option value="und">Unidad (und)</option>
+              <option value="m">Metros (m)</option>
+              <option value="rollo">Rollo</option>
+              <option value="kit">Kit</option>
+              <option value="caja">Caja</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label for="f-inv-min" class="field-label">Stock mínimo de alerta</label>
+            <input id="f-inv-min" class="input tabular" type="number" min="0" step="1" value="1" required>
+          </div>
+
+          <div class="field">
+            <label for="f-inv-price" class="field-label">Precio estimado última factura (₡)</label>
+            <input id="f-inv-price" class="input tabular" type="number" min="0" step="100" placeholder="Ej. 18500"
+              required>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="f-inv-invoice" class="field-label">Referencia de última factura</label>
+          <input id="f-inv-invoice" class="input" type="text" placeholder="Ej. Factura #F-4925 · Dic 2026">
+        </div>
+
+        <!-- Asset-only fields for Vehicles/Machinery/Equipment -->
+        <div id="f-inv-asset-fields" class="form-row-2 hidden">
+          <div class="field">
+            <label for="f-inv-meter" class="field-label">Lectura actual (km o horas)</label>
+            <input id="f-inv-meter" class="input tabular" type="number" min="0" step="1" value="0">
+          </div>
+
+          <div class="field">
+            <label for="f-inv-meter-unit" class="field-label">Medidor</label>
+            <select id="f-inv-meter-unit" class="select">
+              <option value="km">Kilometraje (km)</option>
+              <option value="hrs">Horómetro (hrs)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="f-inv-status" class="field-label">Estado operativo</label>
+          <select id="f-inv-status" class="select">
+            <option value="Disponible">Disponible / Operativo</option>
+            <option value="En taller">En taller / Revisión</option>
+            <option value="Fuera de servicio">Fuera de servicio</option>
+          </select>
+        </div>
+
+        <div style="display:flex; gap: var(--space-sm); flex-wrap: wrap; margin-top: var(--space-sm);">
+          <button type="submit" id="f-inv-submit" class="btn btn-primary" style="flex:1;">Guardar en inventario</button>
+          <button type="button" class="btn btn-secondary" onclick="cancelInventoryForm()">Cancelar</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 4A. MAINTENANCE LIST (DERIVED FROM INVENTORY) -->
+    <section id="view-maintenance" class="view" aria-labelledby="maint-title">
+      <div class="subview-nav">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="navigateTo('view-workspace')">
+          <i data-lucide="arrow-left" aria-hidden="true"></i> Menú
+        </button>
+      </div>
+
+      <div class="page-header">
+        <h1 id="maint-title" class="section-title">Mantenimiento</h1>
+        <p class="lede">Vehículos, maquinaria, equipos y herramientas sincronizados desde Inventario.</p>
+      </div>
+
+      <div class="tile alert-info"
+        style="display:flex; align-items:center; justify-content:space-between; gap: var(--space-md); flex-wrap:wrap; margin-bottom: var(--space-lg); padding: var(--space-md) var(--space-lg);">
+        <span style="font-size: var(--label-size); font-weight: 500;">Para registrar un nuevo vehículo, maquinaria o
+          equipo, créelo desde Inventario.</span>
+        <button type="button" class="btn btn-primary btn-sm" onclick="openNewAssetFromMaintenance()">
+          Ir a nuevo registro en Inventario
+        </button>
+      </div>
+
+      <div class="tile" style="margin-bottom: var(--space-md);">
+        <div class="field">
+          <label for="maint-filter-location" class="field-label">Filtrar por Patio / Bodega</label>
+          <select id="maint-filter-location" class="select" onchange="renderMaintenanceList()">
+            <option value="ALL">Todas las ubicaciones</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="maintenance-list" class="item-list"></div>
+    </section>
+
+    <!-- 4B. MAINTENANCE ASSET DETAIL & HISTORY -->
+    <section id="view-maintenance-detail" class="view" aria-labelledby="maint-detail-title">
+      <div class="subview-nav">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="navigateTo('view-maintenance')">
+          <i data-lucide="arrow-left" aria-hidden="true"></i> Volver a Mantenimiento
+        </button>
+      </div>
+
+      <div id="maintenance-detail-content"></div>
+    </section>
+
+    <!-- 4C. MAINTENANCE LOG FORM -->
+    <section id="view-maintenance-form" class="view" aria-labelledby="maint-form-title">
+      <div class="subview-nav">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="openMaintenanceDetail(currentMaintenanceCode)">
+          <i data-lucide="arrow-left" aria-hidden="true"></i> Volver a la ficha
+        </button>
+      </div>
+
+      <div class="page-header">
+        <h1 id="maint-form-title" class="section-title">Registrar mantenimiento</h1>
+        <p id="maint-form-subtitle" class="lede"></p>
+      </div>
+
+      <form id="maint-form" class="tile form-grid" onsubmit="saveMaintenanceForm(event)">
+        <div class="form-row-2">
+          <div class="field">
+            <label for="f-maint-date" class="field-label">Fecha del servicio</label>
+            <input id="f-maint-date" class="input" type="date" required>
+          </div>
+
+          <div class="field">
+            <label for="f-maint-type" class="field-label">Tipo de mantenimiento</label>
+            <select id="f-maint-type" class="select" required>
+              <option value="Preventivo">Preventivo</option>
+              <option value="Correctivo">Correctivo</option>
+              <option value="Calibración">Calibración / Inspección</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label for="f-maint-meter" id="f-maint-meter-label" class="field-label">Kilometraje / Horómetro</label>
+            <input id="f-maint-meter" class="input tabular" type="number" min="0" step="1" required>
+          </div>
+
+          <div class="field">
+            <label for="f-maint-cost" class="field-label">Costo estimado (₡)</label>
+            <input id="f-maint-cost" class="input tabular" type="number" min="0" step="500" value="0" required>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="f-maint-desc" class="field-label">Detalle del trabajo o reparación</label>
+          <textarea id="f-maint-desc" class="textarea"
+            placeholder="Ej. Cambio de aceite 15W-40, filtros de combustible y revisión de frenos." required></textarea>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label for="f-maint-tech" class="field-label">Taller o mecánico ejecutor</label>
+            <input id="f-maint-tech" class="input" type="text" placeholder="Ej. Randall Vargas (Taller DPI)" required>
+          </div>
+
+          <div class="field">
+            <label for="f-maint-status" class="field-label">Estado posterior del activo</label>
+            <select id="f-maint-status" class="select" required>
+              <option value="Disponible">Operativo / Disponible</option>
+              <option value="En taller">Permanece en taller</option>
+              <option value="Fuera de servicio">Fuera de servicio</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:flex; gap: var(--space-sm); flex-wrap: wrap; margin-top: var(--space-sm);">
+          <button type="submit" class="btn btn-primary" style="flex:1;">Guardar mantenimiento</button>
+          <button type="button" class="btn btn-secondary"
+            onclick="openMaintenanceDetail(currentMaintenanceCode)">Cancelar</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 5A. USER MANAGEMENT LIST (NO SEDE FIELD) -->
+    <section id="view-users" class="view" aria-labelledby="users-title">
+      <div class="subview-nav">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="navigateTo('view-workspace')">
+          <i data-lucide="arrow-left" aria-hidden="true"></i> Menú
+        </button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="openUserForm(null)">
+          <i data-lucide="user-plus" aria-hidden="true"></i> Nuevo usuario
+        </button>
+      </div>
+
+      <div class="page-header">
+        <h1 id="users-title" class="section-title">Control de Usuarios</h1>
+        <p class="lede">Administración de accesos, roles y estado del personal autorizado.</p>
+      </div>
+
+      <div id="users-list" class="item-list"></div>
+    </section>
+
+    <!-- 5B. USER CREATE / EDIT FORM (NO SEDE FIELD) -->
+    <section id="view-user-form" class="view" aria-labelledby="user-form-title">
+      <div class="subview-nav">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="navigateTo('view-users')">
+          <i data-lucide="arrow-left" aria-hidden="true"></i> Cancelar
+        </button>
+      </div>
+
+      <div class="page-header">
+        <h1 id="user-form-title" class="section-title">Nuevo usuario</h1>
+        <p class="lede">Configure los datos de acceso y el rol operativo dentro del sistema.</p>
+      </div>
+
+      <form id="user-form" class="tile form-grid" onsubmit="saveUserForm(event)">
+        <div class="field">
+          <label for="f-user-name" class="field-label">Nombre completo</label>
+          <input id="f-user-name" class="input" type="text" placeholder="Ej. Keylin Matarrita" required>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label for="f-user-cedula" class="field-label">Número de cédula</label>
+            <input id="f-user-cedula" class="input mono-code" type="text" placeholder="Ej. 1-1142-0589"
+              oninput="validateUniqueCedula()" required>
+          </div>
+
+          <div class="field">
+            <label for="f-user-role" class="field-label">Rol</label>
+            <select id="f-user-role" class="select" required>
+              <option value="Administrador">Administrador</option>
+              <option value="Administrativa">Administrativa</option>
+              <option value="Operativo de Bodega">Operativo de Bodega</option>
+              <option value="Operativo de Campo">Operativo de Campo</option>
+              <option value="Mecánico">Mecánico</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="f-user-dup-alert" class="alert alert-error hidden" role="alert"></div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label for="f-user-pass" class="field-label">Contraseña de acceso</label>
+            <input id="f-user-pass" class="input" type="text" placeholder="Contraseña inicial" required>
+          </div>
+
+          <div class="field">
+            <label for="f-user-active" class="field-label">Estado</label>
+            <select id="f-user-active" class="select" required>
+              <option value="true">Activo</option>
+              <option value="false">Inactivo (Baja)</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:flex; gap: var(--space-sm); flex-wrap: wrap; margin-top: var(--space-sm);">
+          <button type="submit" id="f-user-submit" class="btn btn-primary" style="flex:1;">Guardar usuario</button>
+          <button type="button" class="btn btn-secondary" onclick="navigateTo('view-users')">Cancelar</button>
+        </div>
+      </form>
+    </section>
+
+    <footer id="app-footer" class="app-footer hidden">
+      <span>DPI S.A. · Prototipo PoC de Inventario y Activos</span>
+      <button type="button" id="reset-poc-btn" class="link-more" onclick="resetDemoData(this)">Restablecer datos
+        iniciales</button>
+    </footer>
+  </div>
+
+  <api-shim></api-shim>
+
+  <script>
+    const FAMILIES = [
+      { id: `CBT`, name: `Cables Baja Tensión`, isAsset: false },
+      { id: `CAM`, name: `Cables Alta/Media Tensión`, isAsset: false },
+      { id: `FER`, name: `Ferretería y Canalizaciones`, isAsset: false },
+      { id: `FIB`, name: `Fibra Óptica`, isAsset: false },
+      { id: `TAB`, name: `Tableros y Control`, isAsset: false },
+      { id: `TIE`, name: `Tierra y Pararrayos`, isAsset: false },
+      { id: `INS`, name: `Instrumentación`, isAsset: false },
+      { id: `VEH`, name: `Vehículos y Maquinaria`, isAsset: true },
+      { id: `HER`, name: `Equipos y Herramientas`, isAsset: true }
+    ];
+
+    const LOCATIONS = [
+      `Bodega 1`,
+      `Bodega 2`,
+      `Bodega 1`,
+      `Bodega de herramientas`,
+      `Contenedores`
+    ];
+
+    function getDefaultUsers() {
+      return [
+        { id: `u1`, name: `Manuel Quesada`, cedula: `1-0984-0412`, role: `Administrador`, pass: `dpi2026admin`, active: true },
+        { id: `u2`, name: `Keylin Matarrita`, cedula: `2-0715-0834`, role: `Administrativa`, pass: `dpi2026`, active: true },
+        { id: `u3`, name: `Carlos Solano`, cedula: `1-1248-0391`, role: `Operativo de Bodega`, pass: `bodega01`, active: true },
+        { id: `u4`, name: `Randall Vargas`, cedula: `5-0389-0712`, role: `Mecánico`, pass: `taller01`, active: true },
+        { id: `u5`, name: `Esteban Mora`, cedula: `3-0452-0198`, role: `Operativo de Campo`, pass: `campo01`, active: false }
+      ];
+    }
+
+    function getDefaultInventory() {
+      return [
+        {
+          code: `DPI-CBT-001`,
+          family: `CBT`,
+          name: `Cable THHN/THWN-2 #10 AWG Negro`,
+          brand: `Conducen / Phelps Dodge`,
+          spec: `600 V · Cobre 90 °C`,
+          location: `Bodega 1`,
+          spot: `Anaquel A-02`,
+          stock: 1250,
+          minStock: 200,
+          unit: `m`,
+          price: 680,
+          invoice: `Factura #F-4910 · Nov 2026`,
+          status: `Disponible`,
+          meter: 0,
+          meterUnit: `hrs`
+        },
+        {
+          code: `DPI-CBT-002`,
+          family: `CBT`,
+          name: `Cable flexible RV-K 4x16 mm²`,
+          brand: `Prysmian`,
+          spec: `0.6/1 kV · Aislamiento XLPE`,
+          location: `Bodega 1`,
+          spot: `Anaquel A-05`,
+          stock: 180,
+          minStock: 250,
+          unit: `m`,
+          price: 5450,
+          invoice: `Factura #F-4882 · Oct 2026`,
+          status: `Disponible`,
+          meter: 0,
+          meterUnit: `hrs`
+        },
+        {
+          code: `DPI-CAM-001`,
+          family: `CAM`,
+          name: `Cable XLPE Media Tensión 15 kV 1/0 AWG`,
+          brand: `Viakon`,
+          spec: `15 kV · Aluminio 100% Nivel Aisl.`,
+          location: `Bodega de herramientas`,
+          spot: `Zona Carretes C-01`,
+          stock: 620,
+          minStock: 150,
+          unit: `m`,
+          price: 7900,
+          invoice: `Factura #F-4795 · Sep 2026`,
+          status: `Disponible`,
+          meter: 0,
+          meterUnit: `hrs`
+        },
+        {
+          code: `DPI-CAM-002`,
+          family: `CAM`,
+          name: `Kit terminación contracción en frío 15 kV`,
+          brand: `3M Cold Shrink`,
+          spec: `QT-III Exterior #2 - 4/0 AWG`,
+          location: `Bodega 2`,
+          spot: `Estante M-01`,
+          stock: 0,
+          minStock: 4,
+          unit: `kit`,
+          price: 94500,
+          invoice: `Factura #F-4620 · Ago 2026`,
+          status: `Disponible`,
+          meter: 0,
+          meterUnit: `hrs`
+        },
+        {
+          code: `DPI-FER-001`,
+          family: `FER`,
+          name: `Tubería EMT galvanizada 1" (tramo 3 m)`,
+          brand: `Wheatland Tube`,
+          spec: `Acero UL-797 · Diámetro 25 mm`,
+          location: `Bodega 1`,
+          spot: `Rack E-04`,
+          stock: 85,
+          minStock: 20,
+          unit: `und`,
+          price: 6200,
+          invoice: `Factura #F-4901 · Nov 2026`,
+          status: `Disponible`,
+          meter: 0,
+          meterUnit: `hrs`
+        },
+        {
+          code: `DPI-FER-002`,
+          family: `FER`,
+          name: `Abrazadera omega galvanizada 2" con perno`,
+          brand: `Eaton B-Line`,
+          spec: `Acero galvanizado en caliente`,
+          location: `Bodega 1`,
+          spot: `Gaveta F-12`,
+          stock: 14,
+          minStock: 25,
+          unit: `und`,
+          price: 1350,
+          invoice: `Factura #F-4844 · Oct 2026`,
+          status: `Disponible`,
+          meter: 0,
+          meterUnit: `hrs`
+        },
+        {
+          code: `DPI-FIB-001`,
+          family: `FIB`,
+          name: `Cable fibra óptica ADSS 24 hilos monomodo`,
+          brand: `Furukawa Electric`,
+          spec: `G.652D · Vano hasta 120 m`,
+          location: `Bodega de herramientas`,
+          spot: `Zona Carretes C-04`,
+          stock: 1400,
+          minStock: 300,
+          unit: `m`,
+          price: 1920,
+          invoice: `Factura #F-4870 · Oct 2026`,
+          status: `Disponible`,
+          meter: 0,
+          meterUnit: `hrs`
+        },
+        {
+          code: `DPI-TAB-001`,
+          family: `TAB`,
+          name: `Interruptor termomagnético 3P 100A 600V`,
+          brand: `Schneider Electric`,
+          spec: `PowerPact H-Frame · 25 kA @ 480V`,
+          location: `Bodega 2`,
+          spot: `Anaquel T-03`,
+          stock: 6,
+          minStock: 2,
+          unit: `und`,
+          price: 184000,
+          invoice: `Factura #F-4890 · Nov 2026`,
+          status: `Disponible`,
+          meter: 0,
+          meterUnit: `hrs`
+        },
+        {
+          code: `DPI-TIE-001`,
+          family: `TIE`,
+          name: `Varilla cooperweld 5/8" × 2.4 m (8 pies)`,
+          brand: `nVent Erico`,
+          spec: `Recubrimiento electrolítico 254 µm`,
+          location: `Bodega 1`,
+          spot: `Rack T-01`,
+          stock: 42,
+          minStock: 10,
+          unit: `und`,
+          price: 12800,
+          invoice: `Factura #F-4855 · Oct 2026`,
+          status: `Disponible`,
+          meter: 0,
+          meterUnit: `hrs`
+        },
+        {
+          code: `DPI-INS-001`,
+          family: `INS`,
+          name: `Megóhmetro de aislamiento 1–15 kV`,
+          brand: `Megger`,
+          spec: `MIT1525 · Serie MG-1525-884`,
+          location: `Bodega 2`,
+          spot: `Gabinete Calibración G-01`,
+          stock: 2,
+          minStock: 1,
+          unit: `und`,
+          price: 4850000,
+          invoice: `Factura #F-4112 · Mar 2026`,
+          status: `Disponible`,
+          meter: 0,
+          meterUnit: `hrs`
+        },
+        {
+          code: `DPI-INS-002`,
+          family: `INS`,
+          name: `Reflectómetro óptico OTDR monomodo`,
+          brand: `EXFO`,
+          spec: `MaxTester 730C · Serie EX-730-419`,
+          location: `Bodega 2`,
+          spot: `Gabinete Calibración G-02`,
+          stock: 1,
+          minStock: 1,
+          unit: `und`,
+          price: 3620000,
+          invoice: `Factura #F-4305 · May 2026`,
+          status: `Disponible`,
+          meter: 0,
+          meterUnit: `hrs`
+        },
+        {
+          code: `DPI-VEH-001`,
+          family: `VEH`,
+          name: `Pick-up doble cabina 4x4 diésel`,
+          brand: `Toyota`,
+          spec: `Hilux 2.8L · Placa CL-318452`,
+          location: `Bodega 1`,
+          spot: `Bahía 01`,
+          stock: 1,
+          minStock: 1,
+          unit: `und`,
+          price: 26400000,
+          invoice: `Factura #V-2023-01 · Ene 2024`,
+          status: `Disponible`,
+          meter: 94280,
+          meterUnit: `km`
+        },
+        {
+          code: `DPI-VEH-002`,
+          family: `VEH`,
+          name: `Camión grúa articulada 8 ton`,
+          brand: `Hino / Hiab`,
+          spec: `Hino 500 · Placa C-172904`,
+          location: `Bodega 1`,
+          spot: `Bahía 03`,
+          stock: 1,
+          minStock: 1,
+          unit: `und`,
+          price: 58900000,
+          invoice: `Factura #V-2021-04 · Jun 2023`,
+          status: `En taller`,
+          meter: 148620,
+          meterUnit: `km`
+        },
+        {
+          code: `DPI-VEH-003`,
+          family: `VEH`,
+          name: `Generador eléctrico portátil 45 kVA`,
+          brand: `Cummins`,
+          spec: `C45D6 · Serie CM-45-9921`,
+          location: `Bodega 1`,
+          spot: `Bahía 05`,
+          stock: 1,
+          minStock: 1,
+          unit: `und`,
+          price: 14200000,
+          invoice: `Factura #E-2024-02 · Feb 2025`,
+          status: `Disponible`,
+          meter: 1185,
+          meterUnit: `hrs`
+        },
+        {
+          code: `DPI-HER-001`,
+          family: `HER`,
+          name: `Fusionadora de fibra óptica por núcleo`,
+          brand: `Fujikura`,
+          spec: `90S+ · Serie FJ-90S-712`,
+          location: `Contenedores`,
+          spot: `Mesa Lab 01`,
+          stock: 2,
+          minStock: 1,
+          unit: `und`,
+          price: 3950000,
+          invoice: `Factura #H-4510 · Jul 2026`,
+          status: `Disponible`,
+          meter: 420,
+          meterUnit: `hrs`
+        },
+        {
+          code: `DPI-HER-002`,
+          family: `HER`,
+          name: `Prensa hidráulica ponchadora 12 ton`,
+          brand: `Greenlee`,
+          spec: `EK1240 · Serie GL-1240-308`,
+          location: `Contenedores`,
+          spot: `Estante H-02`,
+          stock: 3,
+          minStock: 1,
+          unit: `und`,
+          price: 1480000,
+          invoice: `Factura #H-4712 · Sep 2026`,
+          status: `Disponible`,
+          meter: 310,
+          meterUnit: `hrs`
+        }
+      ];
+    }
+
+    function getDefaultMaintenanceLogs() {
+      return {
+        'DPI-VEH-001': [
+          {
+            id: `m1`,
+            date: `2026-11-18`,
+            type: `Preventivo`,
+            meter: 94000,
+            cost: 185000,
+            desc: `Cambio de aceite sintético 5W-30, filtro de aire, filtro de diésel y rotación de llantas A/T.`,
+            tech: `Randall Vargas (Taller DPI)`
+          },
+          {
+            id: `m2`,
+            date: `2026-08-05`,
+            type: `Correctivo`,
+            meter: 89150,
+            cost: 240000,
+            desc: `Reemplazo de pastillas de freno delanteras y rectificación de discos.`,
+            tech: `Autopits Liberia`
+          }
+        ],
+        'DPI-VEH-002': [
+          {
+            id: `m3`,
+            date: `2026-12-08`,
+            type: `Correctivo`,
+            meter: 148620,
+            cost: 495000,
+            desc: `Cambio de manguera hidráulica de brazo secundario Hiab y purga completa de circuito.`,
+            tech: `Randall Vargas (Taller DPI)`
+          },
+          {
+            id: `m4`,
+            date: `2026-09-14`,
+            type: `Preventivo`,
+            meter: 142100,
+            cost: 320000,
+            desc: `Servicio de 140 000 km: aceites de motor, transmisión y engrase general de tornamesa.`,
+            tech: `Taller Purdy Camiones`
+          }
+        ],
+        'DPI-VEH-003': [
+          {
+            id: `m5`,
+            date: `2026-10-22`,
+            type: `Preventivo`,
+            meter: 1150,
+            cost: 145000,
+            desc: `Cambio de aceite 15W-40, separador de agua y prueba de transferencia bajo carga.`,
+            tech: `Randall Vargas (Taller DPI)`
+          }
+        ],
+        'DPI-HER-001': [
+          {
+            id: `m6`,
+            date: `2026-11-04`,
+            type: `Calibración`,
+            meter: 410,
+            cost: 110000,
+            desc: `Reemplazo de electrodos, limpieza de espejos ópticos y calibración de arco en fusión.`,
+            tech: `Laboratorio Óptico CR`
+          }
+        ],
+        'DPI-HER-002': [
+          {
+            id: `m7`,
+            date: `2026-10-12`,
+            type: `Preventivo`,
+            meter: 300,
+            cost: 68000,
+            desc: `Cambio de sellos hidráulicos, recarga de fluido ISO 32 y verificación de presión a 12 ton.`,
+            tech: `Randall Vargas (Taller DPI)`
+          }
+        ]
+      };
+    }
+
+    let appState = {
+      loggedInUserId: null,
+      users: getDefaultUsers(),
+      inventory: getDefaultInventory(),
+      maintenanceLogs: getDefaultMaintenanceLogs()
+    };
+
+    let currentView = `view-login`;
+    let currentDetailCode = null;
+    let editingInventoryCode = null;
+    let inventoryFormReturnView = `view-inventory`;
+    let currentMaintenanceCode = null;
+    let editingUserId = null;
+
+    function escapeHtml(str) {
+      return String(str ?? ``)
+        .replace(/&/g, `&amp;`)
+        .replace(/</g, `&lt;`)
+        .replace(/>/g, `&gt;`)
+        .replace(/"/g, `&quot;`);
+    }
+
+    function formatCRC(amount) {
+      const n = Number(amount) || 0;
+      return `₡ ` + n.toLocaleString(`es-CR`);
+    }
+
+    function formatNumber(n) {
+      return (Number(n) || 0).toLocaleString(`es-CR`);
+    }
+
+    function getFamilyObj(id) {
+      return FAMILIES.find(f => f.id === id) || FAMILIES[0];
+    }
+
+    function isAssetFamily(familyId) {
+      const f = FAMILIES.find(x => x.id === familyId);
+      return Boolean(f && f.isAsset);
+    }
+
+    function getInitials(name) {
+      const parts = String(name || `DPI`).trim().split(/\s+/);
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === `function`) {
+        window.lucide.createIcons();
+      }
+    }
+
+    async function persistState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+        try {
+          await window.notebookAppApi.setAppState(appState);
+        } catch (err) {
+          // Ignore persistence quota or preview failures silently
+        }
+      }
+    }
+
+    function getTechnicalSvg(familyId) {
+      switch (familyId) {
+        case `CBT`:
+        case `CAM`:
+          return `<svg viewBox="0 0 80 80" fill="none" aria-hidden="true">
+            <circle cx="40" cy="40" r="30" stroke="var(--on-surface)" stroke-width="3" fill="var(--surface-container-low)"/>
+            <circle cx="40" cy="40" r="21" stroke="var(--primary)" stroke-width="2.5" stroke-dasharray="5 3"/>
+            <circle cx="32" cy="34" r="6" fill="var(--secondary)"/>
+            <circle cx="48" cy="34" r="6" fill="var(--primary)"/>
+            <circle cx="40" cy="49" r="6" fill="var(--on-surface)"/>
+          </svg>`;
+        case `FER`:
+          return `<svg viewBox="0 0 80 80" fill="none" aria-hidden="true">
+            <rect x="14" y="24" width="52" height="12" rx="4" stroke="var(--on-surface)" stroke-width="2.5" fill="var(--surface-container-low)"/>
+            <rect x="14" y="44" width="52" height="12" rx="4" stroke="var(--primary)" stroke-width="2.5" fill="var(--primary-container)"/>
+            <circle cx="24" cy="30" r="2.5" fill="var(--on-surface)"/>
+            <circle cx="56" cy="50" r="2.5" fill="var(--primary)"/>
+          </svg>`;
+        case `FIB`:
+          return `<svg viewBox="0 0 80 80" fill="none" aria-hidden="true">
+            <path d="M12 52 C28 52, 28 28, 44 28 C58 28, 58 46, 70 46" stroke="var(--primary)" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M12 42 C28 42, 28 18, 44 18 C58 18, 58 36, 70 36" stroke="var(--secondary)" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 4"/>
+            <circle cx="70" cy="46" r="4" fill="var(--primary)"/>
+            <circle cx="12" cy="52" r="4" fill="var(--on-surface)"/>
+          </svg>`;
+        case `TAB`:
+          return `<svg viewBox="0 0 80 80" fill="none" aria-hidden="true">
+            <rect x="18" y="14" width="44" height="52" rx="6" stroke="var(--on-surface)" stroke-width="2.5" fill="var(--surface-container-low)"/>
+            <rect x="26" y="24" width="12" height="18" rx="2" fill="var(--primary)"/>
+            <rect x="42" y="24" width="12" height="18" rx="2" fill="var(--on-surface)"/>
+            <circle cx="32" cy="54" r="3.5" fill="var(--positive)"/>
+            <circle cx="48" cy="54" r="3.5" fill="var(--secondary)"/>
+          </svg>`;
+        case `TIE`:
+          return `<svg viewBox="0 0 80 80" fill="none" aria-hidden="true">
+            <line x1="40" y1="14" x2="40" y2="44" stroke="var(--secondary)" stroke-width="4" stroke-linecap="round"/>
+            <line x1="20" y1="44" x2="60" y2="44" stroke="var(--on-surface)" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="27" y1="53" x2="53" y2="53" stroke="var(--on-surface)" stroke-width="3" stroke-linecap="round"/>
+            <line x1="34" y1="62" x2="46" y2="62" stroke="var(--on-surface)" stroke-width="3" stroke-linecap="round"/>
+          </svg>`;
+        case `INS`:
+          return `<svg viewBox="0 0 80 80" fill="none" aria-hidden="true">
+            <rect x="18" y="14" width="44" height="52" rx="8" stroke="var(--on-surface)" stroke-width="2.5" fill="var(--surface-container-low)"/>
+            <rect x="25" y="21" width="30" height="18" rx="3" fill="var(--primary-container)" stroke="var(--primary)" stroke-width="1.5"/>
+            <path d="M29 33 A11 11 0 0 1 51 33" stroke="var(--primary)" stroke-width="2" fill="none"/>
+            <line x1="40" y1="34" x2="47" y2="26" stroke="var(--secondary)" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="30" cy="50" r="3.5" fill="var(--on-surface)"/>
+            <circle cx="40" cy="50" r="3.5" fill="var(--primary)"/>
+            <circle cx="50" cy="50" r="3.5" fill="var(--on-surface)"/>
+          </svg>`;
+        case `VEH`:
+          return `<svg viewBox="0 0 80 80" fill="none" aria-hidden="true">
+            <path d="M12 48 L12 38 L24 38 L32 24 L56 24 L64 38 L68 38 L68 48 Z" stroke="var(--on-surface)" stroke-width="2.5" fill="var(--surface-container-low)" stroke-linejoin="round"/>
+            <path d="M35 28 L52 28 L58 38 L31 38 Z" fill="var(--primary-container)" stroke="var(--primary)" stroke-width="1.5"/>
+            <circle cx="25" cy="52" r="7" fill="var(--on-surface)"/>
+            <circle cx="25" cy="52" r="3" fill="var(--background)"/>
+            <circle cx="57" cy="52" r="7" fill="var(--on-surface)"/>
+            <circle cx="57" cy="52" r="3" fill="var(--background)"/>
+          </svg>`;
+        default:
+          return `<svg viewBox="0 0 80 80" fill="none" aria-hidden="true">
+            <path d="M26 20 L34 28 L28 34 L20 26 A10 10 0 0 0 34 39 L48 53 A5 5 0 0 0 55 46 L41 32 A10 10 0 0 0 26 20 Z" stroke="var(--on-surface)" stroke-width="2.5" fill="var(--primary-container)" stroke-linejoin="round"/>
+            <circle cx="54" cy="24" r="6" stroke="var(--secondary)" stroke-width="2.5"/>
+          </svg>`;
+      }
+    }
+
+    function getStockBadge(item) {
+      if (isAssetFamily(item.family)) {
+        if (item.status === `En taller`) return { text: `En taller`, cls: `chip-warning` };
+        if (item.status === `Fuera de servicio`) return { text: `Fuera de servicio`, cls: `chip-error` };
+        return { text: `Operativo`, cls: `chip-positive` };
+      }
+      if (item.stock <= 0) return { text: `Sin stock`, cls: `chip-error` };
+      if (item.stock <= item.minStock) return { text: `Stock bajo: ${formatNumber(item.stock)} ${item.unit}`, cls: `chip-warning` };
+      return { text: `En stock: ${formatNumber(item.stock)} ${item.unit}`, cls: `chip-positive` };
+    }
+
+    function navigateTo(viewId) {
+      const views = document.querySelectorAll(`.view`);
+      views.forEach(v => v.classList.remove(`active`));
+      const target = document.getElementById(viewId);
+      if (target) target.classList.add(`active`);
+      currentView = viewId;
+
+      const shell = document.getElementById(`app-shell`);
+      const topbar = document.getElementById(`app-topbar`);
+      const footer = document.getElementById(`app-footer`);
+
+      if (viewId === `view-login`) {
+        if (shell) shell.classList.add(`login-mode`);
+        if (topbar) topbar.classList.add(`hidden`);
+        if (footer) footer.classList.add(`hidden`);
+      } else {
+        if (shell) shell.classList.remove(`login-mode`);
+        if (topbar) topbar.classList.remove(`hidden`);
+        if (footer) footer.classList.remove(`hidden`);
+      }
+
+      updateWorkspaceStats();
+      refreshIcons();
+      window.scrollTo({ top: 0, behavior: `auto` });
+    }
+
+    function updateTopbarUser() {
+      const u = appState.users.find(x => x.id === appState.loggedInUserId) || appState.users[0];
+      const initialsEl = document.getElementById(`topbar-initials`);
+      const nameEl = document.getElementById(`topbar-username`);
+      if (initialsEl && u) initialsEl.textContent = getInitials(u.name);
+      if (nameEl && u) nameEl.textContent = `${u.name} · ${u.role}`;
+    }
+
+    function updateWorkspaceStats() {
+      const invEl = document.getElementById(`stat-inventory-count`);
+      const maintEl = document.getElementById(`stat-maintenance-count`);
+      const usrEl = document.getElementById(`stat-users-count`);
+
+      const assetsCount = appState.inventory.filter(i => isAssetFamily(i.family)).length;
+      const activeUsers = appState.users.filter(u => u.active).length;
+
+      if (invEl) invEl.textContent = `${appState.inventory.length} registros`;
+      if (maintEl) maintEl.textContent = `${assetsCount} activos`;
+      if (usrEl) usrEl.textContent = `${activeUsers} activos`;
+    }
+
+    /* 1. LOGIN & SESSION */
+    function handleLogin(event) {
+      event.preventDefault();
+      const cedulaInput = document.getElementById(`login-cedula`);
+      const passInput = document.getElementById(`login-password`);
+      const errBox = document.getElementById(`login-error`);
+      if (!cedulaInput || !passInput || !errBox) return;
+
+      const cedula = cedulaInput.value.trim();
+      const pass = passInput.value;
+
+      const matched = appState.users.find(u => u.cedula === cedula && u.pass === pass);
+      if (!matched) {
+        errBox.textContent = `Cédula o contraseña incorrecta. Verifique sus credenciales.`;
+        errBox.classList.remove(`hidden`);
+        return;
+      }
+      if (!matched.active) {
+        errBox.textContent = `Usuario inactivo. Contacte al administrador para habilitar el acceso.`;
+        errBox.classList.remove(`hidden`);
+        return;
+      }
+
+      errBox.classList.add(`hidden`);
+      appState.loggedInUserId = matched.id;
+      updateTopbarUser();
+      persistState();
+      navigateTo(`view-workspace`);
+    }
+
+    function logoutSession() {
+      appState.loggedInUserId = null;
+      persistState();
+      navigateTo(`view-login`);
+    }
+
+    /* 3. INVENTORY */
+    function populateFilterSelects() {
+      const locSel = document.getElementById(`filter-location`);
+      const famSel = document.getElementById(`filter-family`);
+      const maintLocSel = document.getElementById(`maint-filter-location`);
+
+      if (locSel) {
+        const cur = locSel.value || `ALL`;
+        locSel.innerHTML = `<option value="ALL">Todas las ubicaciones</option>` +
+          LOCATIONS.map(l => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join(``);
+        locSel.value = cur;
+      }
+      if (famSel) {
+        const cur = famSel.value || `ALL`;
+        famSel.innerHTML = `<option value="ALL">Todas las familias</option>` +
+          FAMILIES.map(f => `<option value="${f.id}">${escapeHtml(f.name)}</option>`).join(``);
+        famSel.value = cur;
+      }
+      if (maintLocSel) {
+        const cur = maintLocSel.value || `ALL`;
+        maintLocSel.innerHTML = `<option value="ALL">Todas las ubicaciones</option>` +
+          LOCATIONS.map(l => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join(``);
+        maintLocSel.value = cur;
+      }
+    }
+
+    function openInventory() {
+      populateFilterSelects();
+      renderInventoryList();
+      navigateTo(`view-inventory`);
+    }
+
+    function clearInventoryFilters() {
+      const locSel = document.getElementById(`filter-location`);
+      const famSel = document.getElementById(`filter-family`);
+      const searchIn = document.getElementById(`filter-search`);
+      if (locSel) locSel.value = `ALL`;
+      if (famSel) famSel.value = `ALL`;
+      if (searchIn) searchIn.value = ``;
+      renderInventoryList();
+    }
+
+    function renderInventoryList() {
+      const listEl = document.getElementById(`inventory-list`);
+      const countEl = document.getElementById(`inv-results-count`);
+      const clearBtn = document.getElementById(`inv-clear-btn`);
+      const locVal = (document.getElementById(`filter-location`) || {}).value || `ALL`;
+      const famVal = (document.getElementById(`filter-family`) || {}).value || `ALL`;
+      const query = ((document.getElementById(`filter-search`) || {}).value || ``).trim().toLowerCase();
+
+      if (!listEl) return;
+
+      const filtered = appState.inventory.filter(item => {
+        if (locVal !== `ALL` && item.location !== locVal) return false;
+        if (famVal !== `ALL` && item.family !== famVal) return false;
+        if (query) {
+          const hay = `${item.code} ${item.name} ${item.brand} ${item.spec} ${item.spot}`.toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+
+      const hasFilters = locVal !== `ALL` || famVal !== `ALL` || query.length > 0;
+      if (clearBtn) clearBtn.classList.toggle(`hidden`, !hasFilters);
+      if (countEl) countEl.textContent = `Mostrando ${filtered.length} de ${appState.inventory.length} registros`;
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="tile" style="text-align:center; padding: var(--space-xl);">
+            <p style="margin:0 0 var(--space-md); color: var(--on-surface-variant);">No se encontraron materiales o activos con los filtros actuales.</p>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="clearInventoryFilters()">Mostrar todo el inventario</button>
+          </div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(item => {
+        const badge = getStockBadge(item);
+        const fam = getFamilyObj(item.family);
+        return `
+          <button type="button" class="tile tile-interactive item-card" onclick="openInventoryDetail('${escapeHtml(item.code)}')">
+            <div class="item-thumb">${getTechnicalSvg(item.family)}</div>
+            <div class="item-body">
+              <div class="item-top">
+                <span class="chip chip-primary mono-code">${escapeHtml(item.code)}</span>
+                <span class="chip ${badge.cls}">${escapeHtml(badge.text)}</span>
+              </div>
+              <h3 class="item-title">${escapeHtml(item.name)}</h3>
+              <div class="item-meta">
+                <span><i data-lucide="map-pin" style="width:14px;height:14px;" aria-hidden="true"></i> ${escapeHtml(item.location)} · ${escapeHtml(item.spot)}</span>
+                <span>${escapeHtml(fam.name)}</span>
+                <span class="tabular">${formatCRC(item.price)}</span>
+              </div>
+            </div>
+          </button>`;
+      }).join(``);
+
+      refreshIcons();
+    }
+
+    function openScanner() {
+      const presetsEl = document.getElementById(`scanner-presets`);
+      const errEl = document.getElementById(`scanner-error`);
+      const manEl = document.getElementById(`scanner-manual-code`);
+      if (errEl) errEl.classList.add(`hidden`);
+      if (manEl) manEl.value = ``;
+
+      if (presetsEl) {
+        const sampleCodes = [`DPI-CBT-001`, `DPI-INS-001`, `DPI-VEH-001`, `DPI-HER-001`];
+        const items = sampleCodes
+          .map(c => appState.inventory.find(i => i.code === c))
+          .filter(Boolean);
+
+        presetsEl.innerHTML = items.map(item => `
+          <button type="button" class="sim-code-btn" onclick="simulateBarcodeHit('${escapeHtml(item.code)}')">
+            <span class="mono-code" style="font-weight:700; color:var(--primary);">${escapeHtml(item.code)}</span>
+            <span style="font-size:var(--caption-size); font-weight:600;">${escapeHtml(item.name)}</span>
+          </button>`).join(``);
+      }
+
+      navigateTo(`view-scanner`);
+    }
+
+    function simulateBarcodeHit(code) {
+      openInventoryDetail(code);
+    }
+
+    function scanManualCode() {
+      const input = document.getElementById(`scanner-manual-code`);
+      const errEl = document.getElementById(`scanner-error`);
+      if (!input || !errEl) return;
+      const val = input.value.trim().toUpperCase();
+      const found = appState.inventory.find(i => i.code.toUpperCase() === val);
+      if (!found) {
+        errEl.textContent = `No existe ningún registro con el código "${val}". Verifique el formato DPI-FAM-NNN.`;
+        errEl.classList.remove(`hidden`);
+        return;
+      }
+      errEl.classList.add(`hidden`);
+      openInventoryDetail(found.code);
+    }
+
+    function openInventoryDetail(code) {
+      const item = appState.inventory.find(i => i.code === code);
+      if (!item) return;
+      currentDetailCode = code;
+
+      const container = document.getElementById(`inventory-detail-content`);
+      if (!container) return;
+
+      const fam = getFamilyObj(item.family);
+      const badge = getStockBadge(item);
+      const isAsset = isAssetFamily(item.family);
+
+      container.innerHTML = `
+        <div class="tile">
+          <div class="ficha-hero">
+            <div class="ficha-visual">${getTechnicalSvg(item.family)}</div>
+            <div>
+              <div style="display:flex; gap: var(--space-sm); flex-wrap:wrap; margin-bottom: var(--space-sm);">
+                <span class="chip chip-primary mono-code">${escapeHtml(item.code)}</span>
+                <span class="chip ${badge.cls}">${escapeHtml(badge.text)}</span>
+                <span class="chip chip-positive"><i data-lucide="shield-check" style="width:14px;height:14px;" aria-hidden="true"></i> Código único</span>
+              </div>
+              <h1 id="detail-title" class="section-title">${escapeHtml(item.name)}</h1>
+              <p class="lede" style="margin-top:4px;">${escapeHtml(fam.name)}</p>
+            </div>
+          </div>
+
+          <div class="spec-grid">
+            <div class="spec-cell">
+              <span class="spec-label">Marca</span>
+              <span class="spec-value">${escapeHtml(item.brand)}</span>
+            </div>
+            <div class="spec-cell">
+              <span class="spec-label">Modelo / Serie / Placa</span>
+              <span class="spec-value">${escapeHtml(item.spec)}</span>
+            </div>
+            <div class="spec-cell">
+              <span class="spec-label">Ubicación exacta</span>
+              <span class="spec-value">${escapeHtml(item.location)} · ${escapeHtml(item.spot)}</span>
+            </div>
+            <div class="spec-cell">
+              <span class="spec-label">Precio estimado última factura</span>
+              <span class="spec-value tabular">${formatCRC(item.price)} <span style="font-size:var(--caption-size); font-weight:500; color:var(--on-surface-variant);">/ ${escapeHtml(item.unit)}</span></span>
+              <span class="field-hint">${escapeHtml(item.invoice || `Sin referencia registrada`)}</span>
+            </div>
+          </div>
+
+          <div class="stock-adjuster">
+            <div>
+              <span class="spec-label" style="display:block;">Control rápido de existencias</span>
+              <strong class="tabular" style="font-size: var(--subhead-size);">${formatNumber(item.stock)} ${escapeHtml(item.unit)}</strong>
+              <span class="field-hint"> · Mínimo alerta: ${formatNumber(item.minStock)} ${escapeHtml(item.unit)}</span>
+            </div>
+            <div class="stepper">
+              <button type="button" class="stepper-btn" aria-label="Restar 1 unidad" onclick="adjustItemStock('${escapeHtml(item.code)}', -1)">−</button>
+              <button type="button" class="stepper-btn" aria-label="Sumar 1 unidad" onclick="adjustItemStock('${escapeHtml(item.code)}', 1)">+</button>
+            </div>
+          </div>
+
+          ${isAsset ? `
+          <div style="margin-top: var(--space-md); padding-top: var(--space-md); border-top: 1px solid var(--outline-variant); display:flex; align-items:center; justify-content:space-between; gap:var(--space-md); flex-wrap:wrap;">
+            <div>
+              <span class="spec-label" style="display:block;">Registro vinculado en Mantenimiento</span>
+              <strong class="tabular">${formatNumber(item.meter)} ${escapeHtml(item.meterUnit)}</strong>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="openMaintenanceDetail('${escapeHtml(item.code)}')">
+              Ver ficha en Mantenimiento
+            </button>
+          </div>` : ``}
+        </div>`;
+
+      navigateTo(`view-inventory-detail`);
+    }
+
+    function adjustItemStock(code, delta) {
+      const item = appState.inventory.find(i => i.code === code);
+      if (!item) return;
+      item.stock = Math.max(0, (Number(item.stock) || 0) + delta);
+      persistState();
+      openInventoryDetail(code);
+    }
+
+    function editCurrentItem() {
+      if (currentDetailCode) openInventoryForm(currentDetailCode, `view-inventory-detail`);
+    }
+
+    function generateNextCode(familyId) {
+      const prefix = `DPI-${familyId}-`;
+      let maxNum = 0;
+      appState.inventory.forEach(item => {
+        if (item.code.startsWith(prefix)) {
+          const numPart = parseInt(item.code.slice(prefix.length), 10);
+          if (!isNaN(numPart) && numPart > maxNum) maxNum = numPart;
+        }
+      });
+      return prefix + String(maxNum + 1).padStart(3, `0`);
+    }
+
+    function openInventoryForm(codeToEdit, returnView = `view-inventory`, defaultFamily = `CBT`) {
+      editingInventoryCode = codeToEdit;
+      inventoryFormReturnView = returnView;
+
+      const famSel = document.getElementById(`f-inv-family`);
+      const locSel = document.getElementById(`f-inv-location`);
+      if (famSel) {
+        famSel.innerHTML = FAMILIES.map(f => `<option value="${f.id}">${escapeHtml(f.name)}</option>`).join(``);
+      }
+      if (locSel) {
+        locSel.innerHTML = LOCATIONS.map(l => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join(``);
+      }
+
+      const titleEl = document.getElementById(`inv-form-title`);
+      const item = codeToEdit ? appState.inventory.find(i => i.code === codeToEdit) : null;
+
+      if (titleEl) titleEl.textContent = item ? `Editar ${item.code}` : `Nuevo material o activo`;
+
+      const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+      };
+
+      if (item) {
+        setVal(`f-inv-family`, item.family);
+        setVal(`f-inv-code`, item.code);
+        setVal(`f-inv-name`, item.name);
+        setVal(`f-inv-brand`, item.brand);
+        setVal(`f-inv-spec`, item.spec);
+        setVal(`f-inv-location`, item.location);
+        setVal(`f-inv-spot`, item.spot);
+        setVal(`f-inv-stock`, item.stock);
+        setVal(`f-inv-unit`, item.unit);
+        setVal(`f-inv-min`, item.minStock);
+        setVal(`f-inv-price`, item.price);
+        setVal(`f-inv-invoice`, item.invoice || ``);
+        setVal(`f-inv-meter`, item.meter || 0);
+        setVal(`f-inv-meter-unit`, item.meterUnit || `km`);
+        setVal(`f-inv-status`, item.status || `Disponible`);
+      } else {
+        setVal(`f-inv-family`, defaultFamily);
+        setVal(`f-inv-code`, generateNextCode(defaultFamily));
+        setVal(`f-inv-name`, ``);
+        setVal(`f-inv-brand`, ``);
+        setVal(`f-inv-spec`, ``);
+        setVal(`f-inv-location`, isAssetFamily(defaultFamily) ? `Bodega 1` : `Bodega 1`);
+        setVal(`f-inv-spot`, ``);
+        setVal(`f-inv-stock`, 1);
+        setVal(`f-inv-unit`, `und`);
+        setVal(`f-inv-min`, 1);
+        setVal(`f-inv-price`, ``);
+        setVal(`f-inv-invoice`, ``);
+        setVal(`f-inv-meter`, 0);
+        setVal(`f-inv-meter-unit`, defaultFamily === `VEH` ? `km` : `hrs`);
+        setVal(`f-inv-status`, `Disponible`);
+      }
+
+      toggleAssetFormFields();
+      validateUniqueCode();
+      navigateTo(`view-inventory-form`);
+    }
+
+    function cancelInventoryForm() {
+      if (inventoryFormReturnView === `view-inventory-detail` && currentDetailCode) {
+        openInventoryDetail(currentDetailCode);
+      } else if (inventoryFormReturnView === `view-maintenance`) {
+        openMaintenance();
+      } else {
+        openInventory();
+      }
+    }
+
+    function toggleAssetFormFields() {
+      const famEl = document.getElementById(`f-inv-family`);
+      const box = document.getElementById(`f-inv-asset-fields`);
+      if (!famEl || !box) return;
+      box.classList.toggle(`hidden`, !isAssetFamily(famEl.value));
+    }
+
+    function onInventoryFamilyChange() {
+      const famEl = document.getElementById(`f-inv-family`);
+      const codeEl = document.getElementById(`f-inv-code`);
+      const meterUnitEl = document.getElementById(`f-inv-meter-unit`);
+      if (!famEl) return;
+
+      if (!editingInventoryCode && codeEl) {
+        codeEl.value = generateNextCode(famEl.value);
+      }
+      if (meterUnitEl && !editingInventoryCode) {
+        meterUnitEl.value = famEl.value === `VEH` ? `km` : `hrs`;
+      }
+      toggleAssetFormFields();
+      validateUniqueCode();
+    }
+
+    function validateUniqueCode() {
+      const codeEl = document.getElementById(`f-inv-code`);
+      const dupEl = document.getElementById(`f-inv-dup-alert`);
+      const okEl = document.getElementById(`f-inv-ok-alert`);
+      const submitEl = document.getElementById(`f-inv-submit`);
+      if (!codeEl || !dupEl || !okEl || !submitEl) return true;
+
+      const normalized = codeEl.value.trim().toUpperCase();
+      const conflict = appState.inventory.find(i =>
+        i.code.toUpperCase() === normalized && i.code !== editingInventoryCode
+      );
+
+      if (!normalized) {
+        dupEl.textContent = `Ingrese un código único siguiendo el formato DPI-[FAMILIA]-[NNN].`;
+        dupEl.classList.remove(`hidden`);
+        okEl.classList.add(`hidden`);
+        codeEl.classList.add(`is-error`);
+        submitEl.disabled = true;
+        return false;
+      }
+
+      if (conflict) {
+        dupEl.textContent = `Código duplicado: "${conflict.code}" ya está asignado a "${conflict.name}". Cambie el consecutivo para evitar registros repetidos.`;
+        dupEl.classList.remove(`hidden`);
+        okEl.classList.add(`hidden`);
+        codeEl.classList.add(`is-error`);
+        submitEl.disabled = true;
+        return false;
+      }
+
+      dupEl.classList.add(`hidden`);
+      okEl.classList.remove(`hidden`);
+      codeEl.classList.remove(`is-error`);
+      submitEl.disabled = false;
+      return true;
+    }
+
+    function saveInventoryForm(event) {
+      event.preventDefault();
+      if (!validateUniqueCode()) return;
+
+      const getVal = id => {
+        const el = document.getElementById(id);
+        return el ? el.value : ``;
+      };
+
+      const newCode = getVal(`f-inv-code`).trim().toUpperCase();
+      const record = {
+        code: newCode,
+        family: getVal(`f-inv-family`),
+        name: getVal(`f-inv-name`).trim(),
+        brand: getVal(`f-inv-brand`).trim(),
+        spec: getVal(`f-inv-spec`).trim(),
+        location: getVal(`f-inv-location`),
+        spot: getVal(`f-inv-spot`).trim(),
+        stock: Number(getVal(`f-inv-stock`)) || 0,
+        unit: getVal(`f-inv-unit`),
+        minStock: Number(getVal(`f-inv-min`)) || 0,
+        price: Number(getVal(`f-inv-price`)) || 0,
+        invoice: getVal(`f-inv-invoice`).trim(),
+        meter: Number(getVal(`f-inv-meter`)) || 0,
+        meterUnit: getVal(`f-inv-meter-unit`) || `hrs`,
+        status: getVal(`f-inv-status`) || `Disponible`
+      };
+
+      if (editingInventoryCode) {
+        const idx = appState.inventory.findIndex(i => i.code === editingInventoryCode);
+        if (idx !== -1) {
+          appState.inventory[idx] = record;
+          if (editingInventoryCode !== newCode && appState.maintenanceLogs[editingInventoryCode]) {
+            appState.maintenanceLogs[newCode] = appState.maintenanceLogs[editingInventoryCode];
+            delete appState.maintenanceLogs[editingInventoryCode];
+          }
+        }
+      } else {
+        appState.inventory.unshift(record);
+      }
+
+      persistState();
+      openInventoryDetail(record.code);
+    }
+
+    /* 4. MAINTENANCE MODULE (AUTOMATICALLY FROM INVENTORY) */
+    function openMaintenance() {
+      populateFilterSelects();
+      renderMaintenanceList();
+      navigateTo(`view-maintenance`);
+    }
+
+    function openNewAssetFromMaintenance() {
+      openInventoryForm(null, `view-maintenance`, `VEH`);
+    }
+
+    function renderMaintenanceList() {
+      const listEl = document.getElementById(`maintenance-list`);
+      const locVal = (document.getElementById(`maint-filter-location`) || {}).value || `ALL`;
+      if (!listEl) return;
+
+      const assets = appState.inventory.filter(item => {
+        if (!isAssetFamily(item.family)) return false;
+        if (locVal !== `ALL` && item.location !== locVal) return false;
+        return true;
+      });
+
+      if (assets.length === 0) {
+        listEl.innerHTML = `
+          <div class="tile" style="text-align:center; padding: var(--space-xl);">
+            <p style="margin:0; color:var(--on-surface-variant);">No hay vehículos, equipos o herramientas en esta ubicación.</p>
+          </div>`;
+        return;
+      }
+
+      listEl.innerHTML = assets.map(asset => {
+        const badge = getStockBadge(asset);
+        const logs = appState.maintenanceLogs[asset.code] || [];
+        return `
+          <button type="button" class="tile tile-interactive item-card" onclick="openMaintenanceDetail('${escapeHtml(asset.code)}')">
+            <div class="item-thumb">${getTechnicalSvg(asset.family)}</div>
+            <div class="item-body">
+              <div class="item-top">
+                <span class="chip chip-primary mono-code">${escapeHtml(asset.code)}</span>
+                <span class="chip ${badge.cls}">${escapeHtml(badge.text)}</span>
+              </div>
+              <h3 class="item-title">${escapeHtml(asset.name)}</h3>
+              <div class="item-meta">
+                <span><i data-lucide="map-pin" style="width:14px;height:14px;" aria-hidden="true"></i> ${escapeHtml(asset.location)} · ${escapeHtml(asset.spot)}</span>
+                <span class="tabular"><i data-lucide="gauge" style="width:14px;height:14px;" aria-hidden="true"></i> ${formatNumber(asset.meter)} ${escapeHtml(asset.meterUnit)}</span>
+                <span>${logs.length} ${logs.length === 1 ? `registro` : `registros`}</span>
+              </div>
+            </div>
+          </button>`;
+      }).join(``);
+
+      refreshIcons();
+    }
+
+    function openMaintenanceDetail(code) {
+      const asset = appState.inventory.find(i => i.code === code);
+      if (!asset) return;
+      currentMaintenanceCode = code;
+
+      const container = document.getElementById(`maintenance-detail-content`);
+      if (!container) return;
+
+      const badge = getStockBadge(asset);
+      const logs = appState.maintenanceLogs[code] || [];
+
+      container.innerHTML = `
+        <div class="tile" style="margin-bottom: var(--space-md);">
+          <div class="ficha-hero">
+            <div class="ficha-visual">${getTechnicalSvg(asset.family)}</div>
+            <div>
+              <div style="display:flex; gap: var(--space-sm); flex-wrap:wrap; margin-bottom: var(--space-sm);">
+                <span class="chip chip-primary mono-code">${escapeHtml(asset.code)}</span>
+                <span class="chip ${badge.cls}">${escapeHtml(badge.text)}</span>
+              </div>
+              <h1 id="maint-detail-title" class="section-title">${escapeHtml(asset.name)}</h1>
+              <p class="lede" style="margin-top:4px;">${escapeHtml(asset.brand)} · ${escapeHtml(asset.spec)}</p>
+            </div>
+          </div>
+
+          <div class="spec-grid">
+            <div class="spec-cell">
+              <span class="spec-label">${asset.meterUnit === `km` ? `Kilometraje actual` : `Horómetro actual`}</span>
+              <span class="spec-value tabular">${formatNumber(asset.meter)} ${escapeHtml(asset.meterUnit)}</span>
+            </div>
+            <div class="spec-cell">
+              <span class="spec-label">Ubicación en patio / bodega</span>
+              <span class="spec-value">${escapeHtml(asset.location)} · ${escapeHtml(asset.spot)}</span>
+            </div>
+          </div>
+
+          <div style="margin-top: var(--space-lg);">
+            <button type="button" class="btn btn-primary btn-block" onclick="openMaintenanceForm('${escapeHtml(asset.code)}')">
+              + Registrar mantenimiento
+            </button>
+          </div>
+        </div>
+
+        <div class="tile">
+          <h2 class="section-title" style="font-size: var(--subhead-size);">Historial de reparaciones y mantenimientos</h2>
+          <div class="history-list">
+            ${logs.length === 0 ? `<p style="color: var(--on-surface-variant); margin: var(--space-sm) 0 0;">Sin intervenciones registradas aún.</p>` :
+          logs.map(log => `
+                <div class="history-card">
+                  <div class="history-top">
+                    <span class="chip ${log.type === `Correctivo` ? `chip-warning` : `chip-primary`}">${escapeHtml(log.type)}</span>
+                    <span class="field-hint tabular">${escapeHtml(log.date)} · ${formatNumber(log.meter)} ${escapeHtml(asset.meterUnit)}</span>
+                  </div>
+                  <p style="margin: var(--space-xs) 0 0; font-weight: 500;">${escapeHtml(log.desc)}</p>
+                  <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:var(--space-sm); font-size: var(--caption-size); color: var(--on-surface-variant); margin-top:4px;">
+                    <span>Ejecutor: ${escapeHtml(log.tech)}</span>
+                    <span class="tabular" style="font-weight:600; color: var(--on-surface);">${formatCRC(log.cost)}</span>
+                  </div>
+                </div>`).join(``)
+        }
+          </div>
+        </div>`;
+
+      navigateTo(`view-maintenance-detail`);
+    }
+
+    function openMaintenanceForm(code) {
+      const asset = appState.inventory.find(i => i.code === code);
+      if (!asset) return;
+      currentMaintenanceCode = code;
+
+      const subEl = document.getElementById(`maint-form-subtitle`);
+      const dateEl = document.getElementById(`f-maint-date`);
+      const meterEl = document.getElementById(`f-maint-meter`);
+      const meterLbl = document.getElementById(`f-maint-meter-label`);
+      const statusEl = document.getElementById(`f-maint-status`);
+
+      if (subEl) subEl.textContent = `${asset.code} · ${asset.name} (${asset.spec})`;
+      if (dateEl) dateEl.value = new Date().toISOString().slice(0, 10);
+      if (meterEl) meterEl.value = asset.meter || 0;
+      if (meterLbl) meterLbl.textContent = asset.meterUnit === `km` ? `Kilometraje registrado (km)` : `Horómetro registrado (hrs)`;
+      if (statusEl) statusEl.value = asset.status || `Disponible`;
+
+      const descEl = document.getElementById(`f-maint-desc`);
+      const costEl = document.getElementById(`f-maint-cost`);
+      const techEl = document.getElementById(`f-maint-tech`);
+      if (descEl) descEl.value = ``;
+      if (costEl) costEl.value = 0;
+      if (techEl) techEl.value = `Randall Vargas (Taller DPI)`;
+
+      navigateTo(`view-maintenance-form`);
+    }
+
+    function saveMaintenanceForm(event) {
+      event.preventDefault();
+      const asset = appState.inventory.find(i => i.code === currentMaintenanceCode);
+      if (!asset) return;
+
+      const getVal = id => {
+        const el = document.getElementById(id);
+        return el ? el.value : ``;
+      };
+
+      const meterReading = Number(getVal(`f-maint-meter`)) || asset.meter;
+      const newEntry = {
+        id: `m_` + Date.now(),
+        date: getVal(`f-maint-date`),
+        type: getVal(`f-maint-type`),
+        meter: meterReading,
+        cost: Number(getVal(`f-maint-cost`)) || 0,
+        desc: getVal(`f-maint-desc`).trim(),
+        tech: getVal(`f-maint-tech`).trim()
+      };
+
+      if (!appState.maintenanceLogs[asset.code]) {
+        appState.maintenanceLogs[asset.code] = [];
+      }
+      appState.maintenanceLogs[asset.code].unshift(newEntry);
+
+      if (meterReading > (asset.meter || 0)) {
+        asset.meter = meterReading;
+      }
+      asset.status = getVal(`f-maint-status`) || `Disponible`;
+
+      persistState();
+      openMaintenanceDetail(asset.code);
+    }
+
+    /* 5. USER MANAGEMENT (NO SEDE FIELD) */
+    function openUsers() {
+      renderUsersList();
+      navigateTo(`view-users`);
+    }
+
+    function renderUsersList() {
+      const listEl = document.getElementById(`users-list`);
+      if (!listEl) return;
+
+      listEl.innerHTML = appState.users.map(u => `
+        <div class="tile user-card">
+          <div class="user-card-info">
+            <span class="user-avatar" style="width:44px;height:44px;font-size:0.9rem; background:${u.active ? `var(--primary)` : `var(--on-surface-variant)`};">${escapeHtml(getInitials(u.name))}</span>
+            <div>
+              <div style="display:flex; align-items:center; gap:var(--space-sm); flex-wrap:wrap;">
+                <h3 class="item-title">${escapeHtml(u.name)}</h3>
+                <span class="chip ${u.active ? `chip-positive` : `chip-error`}">${u.active ? `Activo` : `Inactivo`}</span>
+              </div>
+              <div class="item-meta" style="margin-top:4px;">
+                <span class="mono-code">Cédula: ${escapeHtml(u.cedula)}</span>
+                <span>Rol: ${escapeHtml(u.role)}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="user-card-actions">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="openUserForm('${escapeHtml(u.id)}')">Editar</button>
+            ${u.id !== appState.loggedInUserId ? `
+            <button type="button" class="btn ${u.active ? `btn-danger-soft` : `btn-secondary`} btn-sm" onclick="toggleUserActive('${escapeHtml(u.id)}', this)">
+              ${u.active ? `Dar de baja` : `Reactivar`}
+            </button>` : ``}
+          </div>
+        </div>`).join(``);
+    }
+
+    function toggleUserActive(userId, btn) {
+      const user = appState.users.find(u => u.id === userId);
+      if (!user) return;
+
+      if (user.active && btn && btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirmar baja`;
+        return;
+      }
+
+      user.active = !user.active;
+      persistState();
+      renderUsersList();
+      updateWorkspaceStats();
+    }
+
+    function openUserForm(userId) {
+      editingUserId = userId;
+      const user = userId ? appState.users.find(u => u.id === userId) : null;
+      const titleEl = document.getElementById(`user-form-title`);
+      if (titleEl) titleEl.textContent = user ? `Editar usuario` : `Nuevo usuario`;
+
+      const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+      };
+
+      if (user) {
+        setVal(`f-user-name`, user.name);
+        setVal(`f-user-cedula`, user.cedula);
+        setVal(`f-user-role`, user.role);
+        setVal(`f-user-pass`, user.pass);
+        setVal(`f-user-active`, String(user.active));
+      } else {
+        setVal(`f-user-name`, ``);
+        setVal(`f-user-cedula`, ``);
+        setVal(`f-user-role`, `Operativo de Bodega`);
+        setVal(`f-user-pass`, ``);
+        setVal(`f-user-active`, `true`);
+      }
+
+      validateUniqueCedula();
+      navigateTo(`view-user-form`);
+    }
+
+    function validateUniqueCedula() {
+      const cedEl = document.getElementById(`f-user-cedula`);
+      const dupEl = document.getElementById(`f-user-dup-alert`);
+      const submitEl = document.getElementById(`f-user-submit`);
+      if (!cedEl || !dupEl || !submitEl) return true;
+
+      const val = cedEl.value.trim();
+      const conflict = appState.users.find(u => u.cedula === val && u.id !== editingUserId);
+      if (conflict) {
+        dupEl.textContent = `Ya existe un usuario registrado con la cédula ${val} (${conflict.name}).`;
+        dupEl.classList.remove(`hidden`);
+        cedEl.classList.add(`is-error`);
+        submitEl.disabled = true;
+        return false;
+      }
+
+      dupEl.classList.add(`hidden`);
+      cedEl.classList.remove(`is-error`);
+      submitEl.disabled = false;
+      return true;
+    }
+
+    function saveUserForm(event) {
+      event.preventDefault();
+      if (!validateUniqueCedula()) return;
+
+      const getVal = id => {
+        const el = document.getElementById(id);
+        return el ? el.value : ``;
+      };
+
+      const record = {
+        id: editingUserId || (`u_` + Date.now()),
+        name: getVal(`f-user-name`).trim(),
+        cedula: getVal(`f-user-cedula`).trim(),
+        role: getVal(`f-user-role`),
+        pass: getVal(`f-user-pass`),
+        active: getVal(`f-user-active`) === `true`
+      };
+
+      if (editingUserId) {
+        const idx = appState.users.findIndex(u => u.id === editingUserId);
+        if (idx !== -1) appState.users[idx] = record;
+      } else {
+        appState.users.push(record);
+      }
+
+      if (record.id === appState.loggedInUserId) updateTopbarUser();
+      persistState();
+      openUsers();
+    }
+
+    /* RESET DEMO DATA */
+    function resetDemoData(btn) {
+      if (btn && btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirmar restablecimiento`;
+        return;
+      }
+      if (btn) {
+        btn.dataset.armed = `false`;
+        btn.textContent = `Restablecer datos iniciales`;
+      }
+      appState.users = getDefaultUsers();
+      appState.inventory = getDefaultInventory();
+      appState.maintenanceLogs = getDefaultMaintenanceLogs();
+      if (!appState.users.find(u => u.id === appState.loggedInUserId && u.active)) {
+        appState.loggedInUserId = `u1`;
+      }
+      updateTopbarUser();
+      persistState();
+      navigateTo(`view-workspace`);
+    }
+
+    /* BOOTSTRAP WITH SHIM */
+    async function initApp() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && Array.isArray(saved.inventory) && Array.isArray(saved.users)) {
+            appState = saved;
+          }
+        } catch (err) {
+          // Use initial defaults if getAppState is unavailable
+        }
+      }
+
+      populateFilterSelects();
+      updateWorkspaceStats();
+
+      if (appState.loggedInUserId) {
+        const loggedUser = appState.users.find(u => u.id === appState.loggedInUserId && u.active);
+        if (loggedUser) {
+          updateTopbarUser();
+          navigateTo(`view-workspace`);
+        } else {
+          appState.loggedInUserId = null;
+          navigateTo(`view-login`);
+        }
+      } else {
+        navigateTo(`view-login`);
+      }
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+
+</html>
